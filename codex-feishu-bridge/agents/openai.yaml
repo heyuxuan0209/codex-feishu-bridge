@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Feishu Bridge"
+  short_description: "Deploy Codex as a Feishu/Lark bot"
+  default_prompt: "Use $codex-feishu-bridge to deploy Codex as a Feishu bot that runs in the background."
