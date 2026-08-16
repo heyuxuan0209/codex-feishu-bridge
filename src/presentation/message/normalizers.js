@@ -16,7 +16,10 @@ function normalizeFeishuTextEvent(event, config) {
     return normalizeFeishuNonTextEvent(message, sender, config);
   }
 
-  const text = parseFeishuMessageText(message.content);
+  const text = stripLeadingFeishuMentions(
+    parseFeishuMessageText(message.content),
+    message.mentions
+  );
   if (!text) {
     return null;
   }
@@ -142,6 +145,22 @@ function mapCodexMessageToImEvent(message) {
 function parseFeishuMessageText(rawContent) {
   const parsed = parseFeishuMessageContent(rawContent);
   return typeof parsed.text === "string" ? parsed.text.trim() : "";
+}
+
+function stripLeadingFeishuMentions(text, mentions) {
+  let normalized = String(text || "").trim();
+  const leadingTokens = (Array.isArray(mentions) ? mentions : [])
+    .flatMap((mention) => [mention?.key, mention?.name && `@${mention.name}`])
+    .filter((token) => typeof token === "string" && token.trim())
+    .sort((left, right) => right.length - left.length);
+
+  for (const token of leadingTokens) {
+    if (normalized.startsWith(token)) {
+      normalized = normalized.slice(token.length).replace(/^[\s,，:：;；、]+/, "").trim();
+      break;
+    }
+  }
+  return normalized;
 }
 
 function parseFeishuMessageContent(rawContent) {
