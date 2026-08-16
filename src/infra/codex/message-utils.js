@@ -114,6 +114,7 @@ function mapCodexMessageToImEvent(message, options = {}) {
     return {
       type: "im.approval_request",
       payload: {
+        requestId: message.id,
         threadId,
         turnId,
         reason: params.reason || "",

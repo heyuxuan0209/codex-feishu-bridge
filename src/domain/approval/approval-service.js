@@ -117,10 +117,11 @@ function resolveApprovalPromptContext(runtime, threadId, normalized = null) {
 
 async function sendApprovalPrompt(runtime, {
   threadId,
+  requestId = null,
   normalized = null,
   reason = "pending",
 } = {}) {
-  const approval = threadId ? runtime.pendingApprovalByThreadId.get(threadId) || null : null;
+  const approval = threadId ? findPendingApproval(runtime, threadId, requestId) : null;
   if (!threadId || !approval) {
     return false;
   }

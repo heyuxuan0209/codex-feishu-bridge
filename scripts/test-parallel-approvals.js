@@ -1,6 +1,9 @@
 const assert = require("node:assert/strict");
 const messageUtils = require("../src/infra/codex/message-utils");
-const { handleApprovalCardActionAsync } = require("../src/domain/approval/approval-service");
+const {
+  handleApprovalCardActionAsync,
+  sendApprovalPrompt,
+} = require("../src/domain/approval/approval-service");
 
 const threadId = "thread-parallel-test";
 const byThread = new Map();
@@ -23,19 +26,37 @@ assert.deepEqual([...byRequest.keys()], [
 ]);
 
 const responses = [];
+const cards = [];
 const runtime = {
   pendingApprovalByThreadId: byThread,
   pendingApprovalByRequestKey: byRequest,
+  pendingChatContextByThreadId: new Map([[threadId, {
+    chatId: "chat-1",
+    messageId: "message-1",
+    threadKey: "thread-key-1",
+  }]]),
+  bindingKeyByThreadId: new Map(),
+  pendingChatContextByBindingKey: new Map(),
   inFlightApprovalRequestKeys: new Set(),
   codex: {
     async sendResponse(id, payload) { responses.push({ id, payload }); },
   },
   resolveWorkspaceRootForThread() { return "/tmp/workspace"; },
+  setPendingThreadContext() {},
+  async sendInteractiveApprovalCard({ approval }) {
+    cards.push(approval.requestId);
+    return { data: { message_id: `card-${approval.requestId}` } };
+  },
   async sendCardActionFeedback() {},
   async updateInteractiveCard() {},
 };
 
 async function main() {
+  for (const requestId of [12, 13, 14]) {
+    await sendApprovalPrompt(runtime, { threadId, requestId, reason: "test" });
+  }
+  assert.deepEqual(cards, [12, 13, 14], "each card must embed its own request");
+
   for (const requestId of [12, 13, 14]) {
     await handleApprovalCardActionAsync(runtime, {
       kind: "approval",

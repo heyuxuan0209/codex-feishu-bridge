@@ -322,7 +322,8 @@ async function deliverToFeishu(runtime, event) {
   }
 
   if (event.type === "im.approval_request") {
-    const approval = runtime.pendingApprovalByThreadId.get(event.payload.threadId);
+    const requestKey = `${event.payload.threadId}:${event.payload.requestId}`;
+    const approval = runtime.pendingApprovalByRequestKey.get(requestKey);
     if (!approval) {
       return;
     }
@@ -338,6 +339,7 @@ async function deliverToFeishu(runtime, event) {
     }
     await runtime.sendApprovalPrompt({
       threadId: event.payload.threadId,
+      requestId: event.payload.requestId,
       reason: "request",
     });
   }
