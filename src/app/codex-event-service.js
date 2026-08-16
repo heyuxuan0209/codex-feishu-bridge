@@ -46,7 +46,11 @@ function handleCodexMessage(runtime, message) {
   trackLatestToolUsage(runtime, message);
   codexMessageUtils.trackRunningTurn(runtime.activeTurnIdByThreadId, message);
   trackRunningTurnStartedAt(runtime, message);
-  codexMessageUtils.trackPendingApproval(runtime.pendingApprovalByThreadId, message);
+  codexMessageUtils.trackPendingApproval(
+    runtime.pendingApprovalByThreadId,
+    runtime.pendingApprovalByRequestKey,
+    message
+  );
   codexMessageUtils.trackRunKeyState(runtime.currentRunKeyByThreadId, runtime.activeTurnIdByThreadId, message);
   runtime.pruneRuntimeMapSizes();
   const outbound = codexMessageUtils.mapCodexMessageToImEvent(message, {

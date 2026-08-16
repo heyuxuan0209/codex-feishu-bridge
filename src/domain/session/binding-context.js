@@ -150,6 +150,11 @@ function cleanupThreadRuntimeState(runtime, threadId) {
   }
 
   runtime.pendingApprovalByThreadId.delete(threadId);
+  if (runtime.pendingApprovalByRequestKey) {
+    for (const key of runtime.pendingApprovalByRequestKey.keys()) {
+      if (key.startsWith(`${threadId}:`)) runtime.pendingApprovalByRequestKey.delete(key);
+    }
+  }
   runtime.activeTurnIdByThreadId.delete(threadId);
   runtime.activeTurnStartedAtByThreadId.delete(threadId);
   runtime.pendingChatContextByThreadId.delete(threadId);

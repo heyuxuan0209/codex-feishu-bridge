@@ -145,14 +145,14 @@ function trackRunningTurn(activeTurnIdByThreadId, message) {
   }
 }
 
-function trackPendingApproval(pendingApprovalByThreadId, message) {
+function trackPendingApproval(pendingApprovalByThreadId, pendingApprovalByRequestKey, message) {
   const method = message?.method;
   const params = message?.params || {};
   const threadId = extractTrackThreadId(params);
   const commandTokens = extractApprovalCommandTokens(params);
 
   if (isApprovalRequestMethod(method) && threadId && message?.id != null) {
-    pendingApprovalByThreadId.set(threadId, {
+    const approval = {
       requestId: message.id,
       method,
       threadId,
@@ -163,12 +163,19 @@ function trackPendingApproval(pendingApprovalByThreadId, message) {
       replyToMessageId: "",
       resolution: "",
       cardMessageId: "",
-    });
+    };
+    pendingApprovalByThreadId.set(threadId, approval);
+    pendingApprovalByRequestKey?.set(`${threadId}:${message.id}`, approval);
     return;
   }
 
   if (method === "turn/completed" || method === "turn/failed" || method === "turn/cancelled") {
     pendingApprovalByThreadId.delete(threadId);
+    if (pendingApprovalByRequestKey) {
+      for (const key of pendingApprovalByRequestKey.keys()) {
+        if (key.startsWith(`${threadId}:`)) pendingApprovalByRequestKey.delete(key);
+      }
+    }
   }
 }
 

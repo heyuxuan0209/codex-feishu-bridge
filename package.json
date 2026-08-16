@@ -47,9 +47,10 @@
     "test:media": "node ./scripts/test-media-fixtures.js",
     "test:directives": "node ./scripts/test-outbound-directives.js",
     "test:mentions": "node ./scripts/test-feishu-mentions.js",
+    "test:approvals": "node ./scripts/test-parallel-approvals.js",
     "privacy:scan": "node ./scripts/privacy-scan.js",
     "pack:dry-run": "npm pack --dry-run",
-    "check:release": "npm run check && npm run test:markdown && npm run test:card-content && npm run test:media && npm run test:directives && npm run test:mentions && npm run privacy:scan && npm audit --omit=dev && npm run pack:dry-run"
+    "check:release": "npm run check && npm run test:markdown && npm run test:card-content && npm run test:media && npm run test:directives && npm run test:mentions && npm run test:approvals && npm run privacy:scan && npm audit --omit=dev && npm run pack:dry-run"
   },
   "dependencies": {
     "@larksuiteoapi/node-sdk": "^1.62.0",

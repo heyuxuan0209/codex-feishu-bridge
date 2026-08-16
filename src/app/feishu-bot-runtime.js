@@ -82,6 +82,7 @@ class FeishuBotRuntime {
     this.activeTurnIdByThreadId = new Map();
     this.activeTurnStartedAtByThreadId = new Map();
     this.pendingApprovalByThreadId = new Map();
+    this.pendingApprovalByRequestKey = new Map();
     this.replyCardByRunKey = new Map();
     this.currentRunKeyByThreadId = new Map();
     this.replyFlushTimersByRunKey = new Map();

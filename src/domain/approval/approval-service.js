@@ -10,6 +10,12 @@ function buildApprovalRequestKey(threadId, requestId) {
   return `${normalizedThreadId}:${normalizedRequestId}`;
 }
 
+function findPendingApproval(runtime, threadId, requestId = null) {
+  const requestKey = requestId == null ? "" : buildApprovalRequestKey(threadId, requestId);
+  if (requestKey) return runtime.pendingApprovalByRequestKey?.get(requestKey) || null;
+  return runtime.pendingApprovalByThreadId.get(threadId) || null;
+}
+
 function beginApprovalResolution(runtime, requestKey) {
   if (!requestKey || runtime.inFlightApprovalRequestKeys.has(requestKey)) {
     return false;
@@ -59,7 +65,12 @@ async function applyApprovalDecision(runtime, {
       approval.requestId,
       codexMessageUtils.buildApprovalResponsePayload(decision)
     );
-    await markApprovalResolved(runtime, threadId, decision === "accept" ? "approved" : "rejected");
+    await markApprovalResolved(
+      runtime,
+      threadId,
+      approval.requestId,
+      decision === "accept" ? "approved" : "rejected"
+    );
     return {
       error: null,
       ignoredAsDuplicate: false,
@@ -200,14 +211,17 @@ async function handleApprovalCommand(runtime, normalized) {
   }
 }
 
-async function markApprovalResolved(runtime, threadId, resolution) {
-  const approval = runtime.pendingApprovalByThreadId.get(threadId);
+async function markApprovalResolved(runtime, threadId, requestId, resolution) {
+  const approval = findPendingApproval(runtime, threadId, requestId);
   if (!approval) {
     return;
   }
 
   approval.resolution = resolution;
-  runtime.pendingApprovalByThreadId.delete(threadId);
+  runtime.pendingApprovalByRequestKey?.delete(buildApprovalRequestKey(threadId, requestId));
+  if (runtime.pendingApprovalByThreadId.get(threadId)?.requestId === requestId) {
+    runtime.pendingApprovalByThreadId.delete(threadId);
+  }
 
   if (approval.cardMessageId) {
     try {
@@ -222,8 +236,8 @@ async function markApprovalResolved(runtime, threadId, resolution) {
 }
 
 async function handleApprovalCardActionAsync(runtime, action, data) {
-  const approval = runtime.pendingApprovalByThreadId.get(action.threadId);
-  if (!approval || String(approval.requestId) !== String(action.requestId)) {
+  const approval = findPendingApproval(runtime, action.threadId, action.requestId);
+  if (!approval) {
     await runtime.sendCardActionFeedback(data, "该授权请求已失效。", "error");
     return;
   }
@@ -250,6 +264,7 @@ async function handleApprovalCardActionAsync(runtime, action, data) {
 
 module.exports = {
   applyApprovalDecision,
+  findPendingApproval,
   handleApprovalCommand,
   handleApprovalCardActionAsync,
   sendApprovalPrompt,
